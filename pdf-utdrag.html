@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDF-utdrag</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff4f0,#1c1512);--card:light-dark(#fff,#2a211d);--ink:light-dark(#1a1817,#f3ece8);--mut:light-dark(#6b625d,#b5aaa3);--line:light-dark(#ecd6cf,#40332d);--acc:#0d7680;--hot:#990f3d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 80px}
+h1{font-weight:800;font-size:clamp(30px,5vw,46px);line-height:1.05;margin:8px 0 6px}
+p.lead{color:var(--mut);margin:0 0 20px;max-width:62ch}
+button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--acc);color:#fff}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input[type=text]{font:inherit;font-size:16px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#drop{border:2px dashed var(--acc);border-radius:14px;padding:34px 16px;text-align:center;background:var(--card);cursor:pointer}
+#drop.over{background:color-mix(in srgb,var(--acc) 12%,var(--card))}
+#drop b{font-size:20px;display:block}
+.file{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+.head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.head .name{font-weight:800;flex:1 1 220px;overflow-wrap:anywhere}
+.head .n{color:var(--mut);font-size:14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:10px;align-items:center}
+.hint{font-size:13px;color:var(--mut);margin-top:4px}
+.err{color:var(--hot);font-size:14px;margin-top:4px}
+.small{padding:6px 10px;min-height:36px;font-size:14px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:12px;max-height:440px;overflow-y:auto;padding:4px}
+.th{position:relative;border:3px solid transparent;border-radius:8px;cursor:pointer;background:var(--bg);aspect-ratio:1/1.414;display:flex;align-items:center;justify-content:center;padding:0;color:var(--mut)}
+.th canvas{max-width:100%;max-height:100%;display:block}
+.th span{position:absolute;bottom:3px;right:5px;font-size:12px;font-weight:600;background:var(--card);border-radius:4px;padding:0 4px;color:var(--ink)}
+.th.on{border-color:var(--acc)}
+.th.on span{background:var(--acc);color:#fff}
+#out{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);margin-top:24px;padding:14px 16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;border-radius:14px 14px 0 0}
+#out label{display:flex;gap:6px;align-items:center}
+#out input[type=text]{width:220px}
+#sum{color:var(--mut);font-size:14px;flex:1 1 200px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>PDF-utdrag</h1>
+<p class="lead">Lägg in en eller flera PDF:er, skriv vilka sidor du vill ha (t.ex. <b>3-5, 9, 12-</b>) eller klicka på miniatyrerna. Allt sker i din webbläsare och inga filer skickas någonstans.</p>
+
+<div id="drop" tabindex="0" role="button" aria-label="Välj PDF-filer"><b>Släpp PDF:er här</b>eller klicka för att välja filer</div>
+<input id="pick" type="file" accept="application/pdf,.pdf" multiple hidden>
+
+<div id="list"></div>
+
+<div id="out">
+  <label><input type="radio" name="mode" id="m1" value="one" checked> En samlad PDF</label>
+  <label><input type="radio" name="mode" id="m2" value="each"> En PDF per fil</label>
+  <input type="text" id="outname" value="utdrag" aria-label="Filnamn för samlad PDF">
+  <span id="sum">Inga filer ännu.</span>
+  <button id="go" disabled>Skapa utdrag</button>
+</div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+{
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const $=id=>document.getElementById(id);
+const items=[];let uid=0;
+
+function parse(str,n){
+  const pages=[],bad=[];
+  for(let t of str.split(/[,;\s]+/).filter(Boolean)){
+    let m=t.match(/^(\d+)?-(\d+)?$/);
+    if(m&&(m[1]||m[2])){
+      let a=m[1]?+m[1]:1,b=m[2]?+m[2]:n;
+      if(a<1||b>n||a>b){bad.push(t);continue}
+      for(let i=a;i<=b;i++)pages.push(i);
+    }else if(/^\d+$/.test(t)){
+      let p=+t;if(p<1||p>n){bad.push(t);continue}pages.push(p);
+    }else bad.push(t);
+  }
+  return{pages,bad};
+}
+function compress(arr){
+  const s=[...new Set(arr)].sort((a,b)=>a-b),out=[];
+  for(let i=0;i<s.length;i++){let j=i;while(j+1<s.length&&s[j+1]===s[j]+1)j++;out.push(i===j?s[i]:s[i]+'-'+s[j]);i=j}
+  return out.join(', ');
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function addFiles(files){
+  for(const f of files){
+    if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf')continue;
+    const bytes=new Uint8Array(await f.arrayBuffer());
+    let n;
+    try{const d=await PDFLib.PDFDocument.load(bytes,{ignoreEncryption:true});n=d.getPageCount()}
+    catch(e){alertBox(f.name+' kunde inte läsas som PDF.');continue}
+    items.push({id:++uid,name:f.name,bytes,n,sel:'',pdfjs:null,open:false});
+  }
+  render();
+}
+function alertBox(msg){const d=document.createElement('div');d.className='err';d.textContent=msg;$('list').prepend(d);setTimeout(()=>d.remove(),6000)}
+
+function render(){
+  $('list').innerHTML=items.map((it,i)=>`
+  <div class="file" data-id="${it.id}">
+    <div class="head">
+      <span class="name">${i+1}. ${esc(it.name)}</span><span class="n">${it.n} sidor</span>
+      <button class="ghost small" data-a="up" ${i?'':'disabled'} aria-label="Flytta upp">↑</button>
+      <button class="ghost small" data-a="down" ${i<items.length-1?'':'disabled'} aria-label="Flytta ned">↓</button>
+      <button class="ghost small" data-a="thumbs">${it.open?'Dölj sidor':'Visa sidor'}</button>
+      <button class="ghost small" data-a="del" aria-label="Ta bort">Ta bort</button>
+    </div>
+    <div class="row"><input type="text" id="sel${it.id}" value="${esc(it.sel)}" placeholder="Sidor, t.ex. 1-3, 7, 10-12" aria-label="Sidor ur ${esc(it.name)}"><button class="ghost small" data-a="all">Alla</button></div>
+    <div class="hint" id="h${it.id}"></div>
+    ${it.open?`<div class="thumbs" id="t${it.id}">${Array.from({length:it.n},(_,k)=>`<button class="th" data-p="${k+1}" aria-label="Sida ${k+1}">…<span>${k+1}</span></button>`).join('')}</div>`:''}
+  </div>`).join('');
+  items.forEach(it=>{update(it);if(it.open)initThumbs(it)});
+  summary();
+}
+function update(it){
+  const {pages,bad}=parse(it.sel,it.n),h=$('h'+it.id);
+  h.className=bad.length?'err':'hint';
+  h.textContent=bad.length?'Förstår inte: '+bad.join(', ')+' (dokumentet har '+it.n+' sidor)':pages.length?pages.length+' sidor valda':'Inga sidor valda – filen hoppas över.';
+  const set=new Set(pages);
+  document.querySelectorAll('#t'+it.id+' .th').forEach(b=>b.classList.toggle('on',set.has(+b.dataset.p)));
+}
+function summary(){
+  let tot=0,files=0,bad=false;
+  items.forEach(it=>{const r=parse(it.sel,it.n);if(r.bad.length)bad=true;if(r.pages.length){tot+=r.pages.length;files++}});
+  $('sum').textContent=items.length?`${tot} sidor ur ${files} av ${items.length} filer`+(bad?' – rätta de röda fälten':''):'Inga filer ännu.';
+  $('go').disabled=!tot||bad;
+}
+
+async function initThumbs(it){
+  if(!it.pdfjs)it.pdfjs=await pdfjsLib.getDocument({data:it.bytes.slice()}).promise;
+  const box=$('t'+it.id);if(!box)return;
+  const io=new IntersectionObserver(async ents=>{
+    for(const e of ents){
+      if(!e.isIntersecting)continue;io.unobserve(e.target);
+      const b=e.target,page=await it.pdfjs.getPage(+b.dataset.p);
+      const vp0=page.getViewport({scale:1}),vp=page.getViewport({scale:180/vp0.height});
+      const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+      await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+      b.firstChild.replaceWith(c);
+    }
+  },{root:box,rootMargin:'200px'});
+  box.querySelectorAll('.th').forEach(b=>io.observe(b));
+}
+
+$('list').addEventListener('input',e=>{
+  const card=e.target.closest('.file');if(!card)return;
+  const it=items.find(x=>x.id==card.dataset.id);it.sel=e.target.value;update(it);summary();
+});
+$('list').addEventListener('click',e=>{
+  const card=e.target.closest('.file');if(!card)return;
+  const it=items.find(x=>x.id==card.dataset.id),i=items.indexOf(it);
+  const th=e.target.closest('.th');
+  if(th){
+    const p=+th.dataset.p,cur=new Set(parse(it.sel,it.n).pages);
+    cur.has(p)?cur.delete(p):cur.add(p);
+    it.sel=compress([...cur]);$('sel'+it.id).value=it.sel;update(it);summary();return;
+  }
+  const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
+  if(a==='up'&&i>0)[items[i-1],items[i]]=[items[i],items[i-1]];
+  if(a==='down'&&i<items.length-1)[items[i+1],items[i]]=[items[i],items[i+1]];
+  if(a==='del')items.splice(i,1);
+  if(a==='thumbs')it.open=!it.open;
+  if(a==='all')it.sel='1-'+it.n;
+  render();
+});
+
+const drop=$('drop');
+drop.onclick=()=>$('pick').click();
+drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('pick').click()}};
+$('pick').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>addFiles([...e.dataTransfer.files]));
+
+function save(bytes,name){
+  const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+}
+const base=n=>n.replace(/\.pdf$/i,'');
+
+$('go').onclick=async()=>{
+  const btn=$('go');btn.disabled=true;btn.textContent='Arbetar…';
+  try{
+    const {PDFDocument}=PDFLib,mode=document.querySelector('input[name=mode]:checked').value;
+    const merged=mode==='one'?await PDFDocument.create():null;
+    for(const it of items){
+      const pages=parse(it.sel,it.n).pages;if(!pages.length)continue;
+      const src=await PDFDocument.load(it.bytes,{ignoreEncryption:true});
+      const target=merged||await PDFDocument.create();
+      const copied=await target.copyPages(src,pages.map(p=>p-1));
+      copied.forEach(p=>target.addPage(p));
+      if(!merged){
+        save(await target.save(),base(it.name)+'_s'+compress(pages).replace(/, /g,'_')+'.pdf');
+        await new Promise(r=>setTimeout(r,400));
+      }
+    }
+    if(merged)save(await merged.save(),(($('outname').value.trim()||'utdrag').replace(/[\\/:*?"<>|]/g,''))+'.pdf');
+  }catch(err){alertBox('Något gick fel: '+err.message)}
+  btn.textContent='Skapa utdrag';summary();
+};
+}
+</script>
+</body>
+</html>
