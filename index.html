@@ -111,6 +111,8 @@
       <a class="link" href="countdown-lektion.html"><strong>Countdown: lektion</strong><span>Nedräkning under lektionstid</span></a>
       <a class="link" href="https://erengisle.github.io/Hi_planering/nedrakning/?klass"><strong>Tid kvar till provet</strong><span>Nedräkning till nästa prov</span></a>
       <a class="link" href="pdf-utdrag.html"><strong>PDF-utdrag</strong><span>Plocka sidor ur flera PDF:er</span></a>
+      <a class="link" href="lotta.html"><strong>Lyckohjulet</strong><span>Lotta namn ur en lista</span></a>
+      <a class="link" href="https://claude.ai/new?q=Anv%C3%A4nd%20skillen%20text-till-hemsida"><strong>Text till hemsida</strong><span>Öppnar Claude, bifoga text och bilder</span></a>
     </div>
   </section>
 
@@ -259,10 +261,14 @@
     main.querySelectorAll('.link, .tool').forEach(c => { cards[cardKey(c)] = c; });
     const grids = {};
     main.querySelectorAll('.grid').forEach(g => { grids[g.dataset.gid] = g; });
+    // Kort som tillkommit efter att ordningen sparades ska hamna sist, inte först
+    const known = new Set(Object.values(layout.grids).flat());
+    const fresh = [...main.querySelectorAll('.link, .tool')].filter(c => !known.has(cardKey(c))).map(c => [c, c.parentElement]);
     Object.keys(layout.grids).forEach(gid => {
       if (!grids[gid]) return;
       layout.grids[gid].forEach(k => { if (cards[k]) grids[gid].appendChild(cards[k]); });
     });
+    fresh.forEach(([c, g]) => g.appendChild(c));
   }
   try {
     const saved = JSON.parse(localStorage.getItem(LAYOUT_KEY));

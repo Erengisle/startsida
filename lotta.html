@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Lyckohjulet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lekfull men tydlig, för projektorn i klassrummet
+   IDEA: ett tivolihjul med klassens namn i färgade tårtbitar
+   PICTURE: det stora hjulet med visare överst, vinnaren som en gul lott bredvid
+   COLOUR and TYPE: djupt bläckblått, lottgult, korallröd accent; Rubik
+   LAYOUT: hjul + vinnare överst, namnlista och inställningar under */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6fb,#0d1330);--ink:light-dark(#121a3a,#eef1ff);
+--stage:light-dark(#1b2a6b,#18225a);--ticket:#ffd23f;--tink:#1b1a10;
+--accent:#ff5d5d;--card:light-dark(#fff,#151d45);--line:light-dark(#d6dbea,#2a356e);--muted:light-dark(#5a6386,#a8b0d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 16px;font-weight:800}
+.stage{background:var(--stage);border-radius:20px;padding:clamp(16px,3vw,32px);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center;position:relative;overflow:hidden}
+.stage::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 50%,rgba(255,210,63,.18),transparent 60%);pointer-events:none}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
+.wheelbox{position:relative;width:100%;max-width:560px;aspect-ratio:1;margin:0 auto}
+.wheelbox canvas{position:absolute;inset:0;width:100%;height:100%}
+.pointer{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-top:38px solid var(--accent);filter:drop-shadow(0 4px 2px rgba(0,0,0,.35));z-index:2}
+.hub{position:absolute;left:50%;top:50%;width:18%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:var(--accent);border:6px solid #fff;color:#fff;font:800 clamp(14px,2.2vw,20px) Rubik,sans-serif;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.35);z-index:2}
+.hub:disabled{cursor:default;opacity:.85}
+.side{display:flex;flex-direction:column;align-items:center;gap:18px;position:relative}
+.result{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:100%;min-height:80px;align-items:center}
+.tk{background:var(--ticket);color:var(--tink);font-weight:800;font-size:clamp(24px,4vw,48px);line-height:1.1;padding:.35em .8em;border-radius:10px;
+ box-shadow:0 8px 0 rgba(0,0,0,.25);max-width:100%;overflow-wrap:anywhere;text-align:center;animation:pop .45s cubic-bezier(.2,1.6,.4,1);
+ -webkit-mask:radial-gradient(circle at 0 50%,transparent 12px,#000 13px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 12px,#000 13px) right/51% 100% no-repeat}
+.tk.small{font-size:clamp(18px,2.6vw,28px)}
+@keyframes pop{from{transform:scale(.6) rotate(-6deg)}to{transform:none}}
+.empty{color:#c9d0f5;font-size:20px;text-align:center;margin:0}
+.big{background:var(--accent);color:#fff;border:0;border-radius:999px;font:800 22px Rubik,sans-serif;padding:14px 40px;min-height:56px;cursor:pointer;box-shadow:0 6px 0 #b83636}
+.big:active{transform:translateY(3px);box-shadow:0 3px 0 #b83636}
+.big:disabled{opacity:.5;cursor:default}
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;margin-top:20px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+h2{font-size:20px;margin:0 0 10px}
+label{font-weight:600}
+textarea{width:100%;min-height:220px;font:16px/1.5 Rubik,sans-serif;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+input[type=number]{width:90px;font:600 18px Rubik,sans-serif;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:10px 0}
+.chk{display:flex;align-items:center;gap:8px;font-weight:400;min-height:44px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--accent)}
+.btn{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:10px;font:600 15px Rubik,sans-serif;padding:8px 14px;min-height:44px;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted);font-size:14px;margin:6px 0 0}
+ol{margin:0;padding-left:1.4em}ol li{margin:4px 0}
+
+.purpose{width:100%;max-width:420px}
+.purpose label{color:#c9d0f5;font-size:14px;font-weight:600;display:block;margin-bottom:4px;text-align:center}
+.purpose input{width:100%;font:600 18px Rubik,sans-serif;padding:10px 12px;border-radius:10px;border:0;min-height:48px;text-align:center;background:#fff;color:#121a3a}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font:15px Rubik,sans-serif;min-height:40px;cursor:pointer}
+.chip:hover{border-color:var(--ink)}
+.chip.drawn{opacity:.55}
+.chip.drawn::after{content:" ✓"}
+.chip.out{text-decoration:line-through;opacity:.55}
+.chip.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.actions{display:none;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.actions.on{display:flex}
+.actions strong{margin-right:4px}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.full{margin-top:20px}
+.listhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.listhead h2{margin:0}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.group{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.group h3{margin:0 0 6px;font-size:17px}
+.group ol{margin:0;padding-left:1.5em}
+.group li{margin:4px 0}
+.ent{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tag{font-size:12px;color:var(--muted);margin-left:6px}
+.x{background:none;border:0;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;min-width:36px;min-height:36px;border-radius:8px}
+.x:hover{color:var(--accent)}
+.stage-label{color:#fff;font-weight:600;font-size:clamp(18px,2.4vw,24px);text-align:center;margin:0}
+@media print{
+ body{background:#fff;color:#000}
+ .stage,.grid,h1,.listhead .row,.x,.muted{display:none!important}
+ .full{border:0;padding:0;margin:0}
+ .group{break-inside:avoid;border-color:#999;background:#fff}
+}
+@media(prefers-reduced-motion:reduce){.tk{animation:none}}
+</style>
+</head>
+<body>
+<div class="band">
+<h1>Lyckohjulet</h1>
+<section class="stage">
+ <div class="wheelbox">
+  <div class="pointer" aria-hidden="true"></div>
+  <canvas id="wheel" aria-label="Lyckohjul med namn"></canvas>
+  <button class="hub" id="hub" aria-label="Snurra hjulet" title="Snurra"></button>
+ </div>
+ <div class="side">
+  <div class="purpose">
+   <label for="purpose">Lottningen gäller</label>
+   <input id="purpose" placeholder="t.ex. Föredrag 9 december" autocomplete="off">
+  </div>
+  <div class="result" id="result" aria-live="polite"><p class="empty">Snurra hjulet för att dra ett namn</p></div>
+  <button class="big" id="draw">Snurra</button>
+ </div>
+</section>
+
+<div class="grid">
+ <section class="card">
+  <h2>Namnlista</h2>
+  <label for="names">Ett namn per rad (eller separerade med komma)</label>
+  <textarea id="names" spellcheck="false">Amira
+Benjamin
+Chen
+Dalia
+Elias
+Fatima
+Gustav
+Hana
+Ivan
+Julia
+Karim
+Lina</textarea>
+  <p class="muted">Exempelnamn – byt mot klassens. Allt sparas bara i den här webbläsaren.</p>
+  <h2 style="margin-top:16px">Namnen på hjulet</h2>
+  <p class="muted" style="margin-top:0">Klicka på ett namn för att välja det manuellt eller ta bort det från hjulet.</p>
+  <div class="chips" id="chips"></div>
+  <div class="actions" id="actions" aria-live="polite"></div>
+ </section>
+
+ <section class="card">
+  <h2>Inställningar</h2>
+  <div class="row"><label for="count">Antal att dra per snurr-omgång</label><input type="number" id="count" min="1" value="1"></div>
+  <label class="chk"><input type="checkbox" id="noRepeat" checked> Ta bort den som dragits från hjulet</label>
+  <label class="chk"><input type="checkbox" id="sound" checked> Ljud (tickande och pling)</label>
+  <label class="chk"><input type="checkbox" id="fast"> Snabbsnurr (3 sekunder i stället för 7)</label>
+  <div class="row"><button class="btn" id="unexclude">Sätt tillbaka borttagna namn</button></div>
+  <p class="muted" id="status"></p>
+ </section>
+</div>
+
+<section class="card full" id="listcard">
+ <div class="listhead">
+  <h2>Resultatlista</h2>
+  <div class="row" style="margin:0">
+   <button class="btn" id="copy">Kopiera listan</button>
+   <button class="btn" id="print">Skriv ut</button>
+   <button class="btn" id="clear">Töm listan</button>
+  </div>
+ </div>
+ <p class="muted" style="margin-top:0">Namnen sorteras under det som står i <em>Lottningen gäller</em> när de dras. Ändra texten mellan omgångarna för att dela upp klassen på flera dagar eller grupper. Klicka på × för att ta bort ett namn ur listan och lägga tillbaka det på hjulet.</p>
+ <div class="groups" id="groups"></div>
+</section>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const els={names:$('names'),count:$('count'),noRepeat:$('noRepeat'),fast:$('fast'),sound:$('sound'),result:$('result'),draw:$('draw'),hub:$('hub'),groups:$('groups'),status:$('status'),cv:$('wheel'),purpose:$('purpose'),chips:$('chips'),actions:$('actions')};
+const COLORS=['#ff5d5d','#ffd23f','#3bc4f2','#7b6cf6','#ff9f43','#2ecc9a','#f368e0','#54a0ff'];
+let entries=[],excluded=[],last=[],rot=0,spinning=false,selected=null,clearArmed=false;
+
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=()=>{const r=new Uint32Array(1);crypto.getRandomValues(r);return r[0]/4294967296};
+const save=()=>{store.set('lotta-entries',JSON.stringify(entries));store.set('lotta-excluded',JSON.stringify(excluded))};
+
+const list=()=>[...new Set(els.names.value.split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean))];
+const listed=()=>entries.map(e=>e.name);
+const label=()=>els.purpose.value.trim()||'Utan rubrik';
+const available=()=>list().filter(n=>!excluded.includes(n)&&!(els.noRepeat.checked&&listed().includes(n)));
+
+// Ritar hjulet med namnen som tårtbitar
+function drawWheel(names){
+ const cv=els.cv,dpr=devicePixelRatio||1,S=cv.clientWidth;
+ if(!S)return;
+ cv.width=S*dpr;cv.height=S*dpr;
+ const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+ const R=S/2-6,cx=S/2,cy=S/2;
+ c.clearRect(0,0,S,S);
+ c.beginPath();c.arc(cx,cy,R+4,0,Math.PI*2);c.fillStyle='#fff';c.fill();
+ if(!names.length){c.beginPath();c.arc(cx,cy,R,0,Math.PI*2);c.fillStyle='#2a356e';c.fill();return}
+ const seg=Math.PI*2/names.length;
+ const fs=Math.max(11,Math.min(26,R*0.9*seg*0.55,R/6));
+ names.forEach((n,i)=>{
+  const a0=rot+i*seg;
+  c.beginPath();c.moveTo(cx,cy);c.arc(cx,cy,R,a0,a0+seg);c.closePath();
+  let col=COLORS[i%COLORS.length];
+  if(i===names.length-1&&names.length>1&&i%COLORS.length===0)col=COLORS[3];
+  c.fillStyle=col;c.fill();
+  c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=2;c.stroke();
+  c.save();c.translate(cx,cy);c.rotate(a0+seg/2);
+  c.textAlign='right';c.textBaseline='middle';
+  c.fillStyle=['#ffd23f','#3bc4f2','#ff9f43','#2ecc9a'].includes(col)?'#1b1a10':'#fff';
+  c.font=`600 ${fs}px Rubik, sans-serif`;
+  let t=n;const maxW=R*0.72;
+  while(c.measureText(t).width>maxW&&t.length>2)t=t.slice(0,-1);
+  if(t!==n)t=t.slice(0,-1)+'…';
+  c.fillText(t,R-14,0);
+  c.restore();
+ });
+}
+
+
+function renderChips(){
+ const L=listed();
+ els.chips.innerHTML=list().map(n=>{
+  const cls=excluded.includes(n)?' out':(els.noRepeat.checked&&L.includes(n)?' drawn':'');
+  return `<button class="chip${cls}${n===selected?' sel':''}" data-n="${esc(n)}">${esc(n)}</button>`}).join('');
+ if(selected&&!list().includes(selected))selected=null;
+ if(!selected){els.actions.classList.remove('on');els.actions.innerHTML='';return}
+ const n=selected,inList=L.includes(n),isOut=excluded.includes(n);
+ let b='';
+ if(isOut)b=`<button class="btn pri" data-a="back">Sätt tillbaka på hjulet</button>`;
+ else if(inList&&els.noRepeat.checked)b=`<button class="btn pri" data-a="unlist">Ta bort ur listan och sätt tillbaka</button>`;
+ else b=`<button class="btn pri" data-a="manual">Välj manuellt till ”${esc(label())}”</button><button class="btn" data-a="out">Ta bort från hjulet</button>`;
+ els.actions.innerHTML=`<strong>${esc(n)}</strong>${b}<button class="btn" data-a="cancel">Avbryt</button>`;
+ els.actions.classList.add('on');
+}
+
+function renderList(){
+ const groups=[];
+ entries.forEach((e,i)=>{let g=groups.find(g=>g.label===e.label);if(!g){g={label:e.label,items:[]};groups.push(g)}g.items.push({...e,i})});
+ els.groups.innerHTML=groups.length?groups.map(g=>`<div class="group"><h3>${esc(g.label)}</h3><ol>${g.items.map(it=>`<li><span class="ent"><span>${esc(it.name)}${it.manual?'<span class="tag">valt manuellt</span>':''}</span><button class="x" data-i="${it.i}" aria-label="Ta bort ${esc(it.name)} ur listan">×</button></span></li>`).join('')}</ol></div>`).join(''):'<p class="muted">Listan är tom. Snurra hjulet eller välj ett namn manuellt.</p>';
+}
+
+function render(){
+ const all=list(),av=available();
+ if(!spinning)drawWheel(av);
+ renderChips();renderList();
+ const out=excluded.filter(n=>all.includes(n)).length;
+ els.status.textContent=`${av.length} av ${all.length} på hjulet`+(out?` · ${out} ${out===1?"borttagen":"borttagna"} manuellt`:'');
+ $('unexclude').style.display=out?'':'none';
+ const off=spinning||av.length===0;
+ els.draw.disabled=off;els.hub.disabled=off;
+ els.draw.textContent=av.length===0&&all.length?'Hjulet är tomt':'Snurra';
+}
+
+function showResult(names){
+ els.result.innerHTML=`<p class="stage-label">${esc(label())}</p>`+names.map(p=>`<div class="tk${names.length>2?' small':''}">${esc(p)}</div>`).join('');
+}
+
+// Snurrar hjulet och landar på ett slumpat namn; returnerar namnet
+function spinOnce(names){
+ return new Promise(res=>{
+  const k=Math.floor(rnd()*names.length),seg=Math.PI*2/names.length;
+  const jitter=(rnd()-.5)*seg*0.7;
+  const base=-Math.PI/2-(k+.5)*seg+jitter;
+  // Några hela varv, sedan successiv inbromsning. Toppfarten hålls låg (ca 15° per bildruta)
+  // så att ögat hinner se rörelsen i stället för ett flimmer.
+  const fast=els.fast.checked;
+  const turns=(fast?2:4)+rnd();
+  let target=base;
+  while(target<rot+turns*Math.PI*2)target+=Math.PI*2;
+  const start=rot,dist=target-start;
+  const dur=fast?3000:7000,t0=performance.now();
+  const easeOut=p=>1-Math.pow(1-p,3);
+  let cur=under(rot,names.length);
+  const step=()=>{
+   const p=Math.min(1,(performance.now()-t0)/dur);
+   rot=start+dist*easeOut(p);drawWheel(names);
+   const u=under(rot,names.length);
+   if(u!==cur&&names.length>1){cur=u;tick()}
+   if(p<1)setTimeout(step,16);else{rot=target%(Math.PI*2);ding();res(names[k])}
+  };
+  step();
+ });
+}
+// Ljud skapat direkt i webbläsaren (ingen ljudfil behövs)
+let actx=null,lastTick=0;
+const audio=()=>{
+ if(!els.sound.checked)return null;
+ try{
+  if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();
+  if(actx.state==='suspended')actx.resume();
+  return actx;
+ }catch(e){return null}
+};
+function tone(freq,type,vol,len,delay=0){
+ const a=audio();if(!a)return;
+ const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();
+ o.type=type;o.frequency.setValueAtTime(freq,t);
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+len);
+ o.connect(g).connect(a.destination);o.start(t);o.stop(t+len+0.02);
+}
+function tick(){
+ const now=performance.now();if(now-lastTick<35)return;lastTick=now;
+ tone(1400,'triangle',0.25,0.035);
+}
+function ding(){tone(880,'sine',0.35,0.9);tone(1320,'sine',0.2,1.1,0.12)}
+// Vilken tårtbit som står under visaren
+const under=(r,n)=>{const seg=Math.PI*2/n;let a=(-Math.PI/2-r)%(Math.PI*2);if(a<0)a+=Math.PI*2;return Math.floor(a/seg)};
+
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function draw(){
+ if(spinning)return;
+ let pool=available();
+ const n=Math.min(Math.max(1,parseInt(els.count.value,10)||1),pool.length);
+ if(!pool.length)return;
+ selected=null;spinning=true;render();
+ const picks=[],lab=label();
+ els.result.innerHTML='';
+ for(let i=0;i<n;i++){
+  const w=await spinOnce(pool);
+  picks.push(w);showResult(picks);
+  entries.push({name:w,label:lab,manual:false});save();renderList();
+  pool=pool.filter(p=>p!==w);
+  if(i<n-1){await wait(700);drawWheel(pool)}
+ }
+ last=picks;spinning=false;render();
+}
+
+els.draw.addEventListener('click',draw);
+els.hub.addEventListener('click',draw);
+document.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&e.target===document.body){e.preventDefault();draw()}});
+
+els.chips.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||spinning)return;selected=selected===b.dataset.n?null:b.dataset.n;renderChips()});
+els.actions.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||!selected)return;
+ const n=selected,a=b.dataset.a;
+ if(a==='manual'){entries.push({name:n,label:label(),manual:true});showResult([n]);last=[n]}
+ if(a==='out')excluded.push(n);
+ if(a==='back')excluded=excluded.filter(x=>x!==n);
+ if(a==='unlist')entries=entries.filter(x=>x.name!==n);
+ selected=null;save();render();
+});
+els.groups.addEventListener('click',e=>{const b=e.target.closest('.x');if(!b)return;entries.splice(+b.dataset.i,1);save();render()});
+$('unexclude').addEventListener('click',()=>{excluded=[];save();render()});
+$('clear').addEventListener('click',e=>{
+ if(!entries.length)return;
+ if(!clearArmed){clearArmed=true;e.target.textContent='Klicka igen för att tömma';setTimeout(()=>{clearArmed=false;e.target.textContent='Töm listan'},3000);return}
+ clearArmed=false;e.target.textContent='Töm listan';
+ entries=[];last=[];save();els.result.innerHTML='<p class="empty">Listan är tömd – alla är tillbaka på hjulet</p>';render();
+});
+function listText(){
+ const groups=[];entries.forEach(e=>{let g=groups.find(g=>g.label===e.label);if(!g){g={label:e.label,items:[]};groups.push(g)}g.items.push(e)});
+ return groups.map(g=>g.label+'\n'+g.items.map((e,i)=>`${i+1}. ${e.name}${e.manual?' (valt manuellt)':''}`).join('\n')).join('\n\n');
+}
+$('copy').addEventListener('click',async()=>{
+ const txt=listText();if(!txt){els.status.textContent='Listan är tom';return}
+ try{await navigator.clipboard.writeText(txt);els.status.textContent='Listan är kopierad – klistra in den i ett dokument eller mejl'}catch(e){els.status.textContent='Kunde inte kopiera – markera listan manuellt'}
+});
+$('print').addEventListener('click',()=>{try{window.print()}catch(e){}});
+
+els.names.addEventListener('input',()=>{store.set('lotta-names',els.names.value);render()});
+els.noRepeat.addEventListener('change',render);
+els.purpose.addEventListener('input',()=>{store.set('lotta-purpose',els.purpose.value);renderChips()});
+els.count.addEventListener('change',()=>store.set('lotta-count',els.count.value));
+
+const saved=store.get('lotta-names');if(saved)els.names.value=saved;
+const sc=store.get('lotta-count');if(sc)els.count.value=sc;
+const sp=store.get('lotta-purpose');if(sp)els.purpose.value=sp;
+try{entries=JSON.parse(store.get('lotta-entries')||'[]').filter(e=>e&&typeof e.name==='string');excluded=JSON.parse(store.get('lotta-excluded')||'[]').filter(x=>typeof x==='string')}catch(e){entries=[];excluded=[]}
+if(store.get('lotta-sound')==='off')els.sound.checked=false;
+els.sound.addEventListener('change',()=>{store.set('lotta-sound',els.sound.checked?'on':'off');if(els.sound.checked)tick()});
+const ro=new ResizeObserver(()=>{if(!spinning)drawWheel(available())});ro.observe(els.cv);
+document.fonts&&document.fonts.ready.then(()=>{if(!spinning)drawWheel(available())});
+render();
+}
+</script>
+</body>
+</html>

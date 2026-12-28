@@ -14,7 +14,7 @@ Sidan är indelad i sektioner med knappar. Varje knapp har en rubrik och en kort
 
 | Sektion | Innehåll |
 |---|---|
-| **Snabbåtkomst** | Noteringar (Google-dokument), tom veckoplanering, Drive-mapp för anmälan till komplettering |
+| **Snabbåtkomst** | Noteringar (Google-dokument), tom veckoplanering, Drive-mapp för anmälan till komplettering, Lyckohjulet (`lotta.html`), Text till hemsida (öppnar Claude) |
 | **Administrativt** | Läsårsplan, ämnesfördjupning, Vklass, Skola24, närvaroregistrering med QR, ProRenata, incidentrapport, Heroma |
 | **Mina kurser – betygsunderlag** | Dashboards för SVA 1, SVA 2, SVE 3 och Historia 1b (samtliga klasser). Dessutom särskild prövning i Historia 1b med elevsida och Drive-mapp |
 | **Mina planeringar** | Planeringssidor per kurs och klass. För Historia 1b även begreppsträning och Drive-mapp per klass |
